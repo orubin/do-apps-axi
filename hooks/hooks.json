@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"do-apps-axi plugin: for DigitalOcean App Platform deploys, logs and health, call it directly, no need to load the skill: node \\\"${CLAUDE_PLUGIN_ROOT}/plugin/do-apps-axi.mjs\\\" (all apps), then deploys <app> (recent deploys, failed count) | deploy <app> (why one failed) | errors <app> | logs <app> --grep <text> | health. Use it instead of curl or doctl. Read-only; needs DIGITALOCEAN_TOKEN, never print it.\""
+          }
+        ]
+      }
+    ]
+  }
+}

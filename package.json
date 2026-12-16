@@ -1,0 +1,26 @@
+{
+  "name": "do-apps-axi",
+  "version": "0.1.0",
+  "description": "AXI CLI for DigitalOcean App Platform: deploy status and why it failed, errors in the logs grouped by kind, health checks, in token-efficient TOON",
+  "type": "module",
+  "license": "MIT",
+  "author": "Or Rubin",
+  "repository": { "type": "git", "url": "https://github.com/orubin/do-apps-axi.git" },
+  "homepage": "https://github.com/orubin/do-apps-axi",
+  "keywords": ["digitalocean", "app-platform", "deploy", "logs", "axi", "toon", "agent", "cli", "claude-code"],
+  "bin": { "do-apps-axi": "./dist/bin/do-apps-axi.js" },
+  "files": ["dist", "plugin", "skills/do-apps-axi", ".claude-plugin", "hooks", "LICENSE", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p . && chmod +x dist/bin/do-apps-axi.js",
+    "build:skill": "tsx scripts/build-skill.ts",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "skill:check": "tsx scripts/build-skill.ts --check",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "npm run build && npm run build:plugin && vitest run",
+    "check": "npm run build && npm run skill:check && node scripts/build-plugin.mjs --check && vitest run",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": { "@toon-format/toon": "^2.3.1", "axi-sdk-js": "^0.1.14" },
+  "devDependencies": { "@types/node": "^22.20.7", "esbuild": "^0.28.2", "tsx": "^4.23.15", "typescript": "^5.9.3", "vitest": "^3.2.7" }
+}

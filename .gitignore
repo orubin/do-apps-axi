@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+# Raw benchmark transcripts stay local.
+bench/runs/
