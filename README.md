@@ -73,12 +73,11 @@ Run it yourself: `node bench/run.mjs --out bench/runs/<date> --reps 3`, then `no
 As a Claude Code plugin (bundled, no npm install):
 
 ```bash
-claude plugin install do-apps-axi@<marketplace>
-# or, from a clone:
+git clone https://github.com/orubin/do-apps-axi
 claude --plugin-dir ./do-apps-axi
 ```
 
-Or as a CLI (Node 20+), from a clone: `npm install && npm run build && npm link`. It is not on npm yet.
+Or as a CLI (Node 20+), from a clone: `npm install && npm run build && npm link`. It is not on npm, so do not run it with `npx`: that would run whatever package later takes the name. `do-apps-axi update` prints how to update a clone.
 
 It needs `DIGITALOCEAN_TOKEN` (or doctl's `DIGITALOCEAN_ACCESS_TOKEN`): a token with the `app:read` scope is enough. The token is sent only to the API base URL (the DigitalOcean API unless `DO_APPS_AXI_API_URL` is set, and then only over https, or http to localhost for tests), never printed. Signed log URLs and health checks are fetched without it. `--grep` matches the redacted text, so it cannot be used to confirm a hidden value.
 
@@ -138,7 +137,7 @@ help[2]: ...
 - **Only the newest part of a run log.** App Platform serves the tail of a running app's log (about the last 100 lines for a busy app), so `errors` sees minutes, not hours. For older logs, forward them to a log service.
 - **Grouping is by text.** Two different errors with the same message shape group together, and one error whose message embeds changing words may split into several kinds.
 - **Health checks** use the app's first public URL plus the first component health path in its spec, with an 8 second timeout. Apps without a public URL show `-`.
-- **Redaction is by pattern** and is never complete. It covers emails, IPv4 and IPv6, international and local phone numbers, JWTs, bearer and basic auth, secret-looking `key=value` pairs (quoted or not), passwords in URLs, AWS, Stripe and GitHub key formats, and long hex or base64 strings.
+- **Redaction is by pattern** and is never complete. It covers emails, IPv4 and IPv6, international and local phone numbers, JWTs, bearer and basic auth, secret-looking `key=value` pairs (quoted or not), passwords in URLs, AWS, Stripe and GitHub key formats, and long hex or base64 strings. A log line over 4,000 characters is cut at a space before it is redacted, and the rest is never printed; that keeps redaction fast (a 50,000-character line takes about 1 ms).
 
 ## Development
 

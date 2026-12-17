@@ -7,7 +7,7 @@ description: Use whenever a question is about a DigitalOcean App Platform app - 
 
 Read DigitalOcean App Platform apps: deploys, why they failed, errors in the logs, health. One call answers what otherwise takes a deployment dump, a log URL, a curl and several filters.
 
-Call it as `node "${CLAUDE_PLUGIN_ROOT}/plugin/do-apps-axi.mjs" <command>` in the plugin, or `npx -y do-apps-axi <command>` elsewhere. Run it with no arguments first: every app, its newest deploy and its health. Needs `DIGITALOCEAN_TOKEN` (or `DIGITALOCEAN_ACCESS_TOKEN`) with the app:read scope; never print or echo it. Every output ends with `help` lines naming the next command.
+Call it as `node "${CLAUDE_PLUGIN_ROOT}/plugin/do-apps-axi.mjs" <command>` in the plugin, or as `do-apps-axi <command>` after installing it from its clone (`npm install && npm run build && npm link`). It is not on npm, so never run it with npx. Run it with no arguments first: every app, its newest deploy and its health. Needs `DIGITALOCEAN_TOKEN` (or `DIGITALOCEAN_ACCESS_TOKEN`) with the app:read scope; never print or echo it. Every output ends with `help` lines naming the next command.
 
 ```
 usage: do-apps-axi [command] [app] [flags]

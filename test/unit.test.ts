@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findApp, type App } from "../src/api.js";
 import { cleanMessage, groupErrors, isError, kindOf, parseLog } from "../src/logs.js";
-import { redact } from "../src/redact.js";
+import { MAX_LINE, redact } from "../src/redact.js";
 import { formatDuration, formatTime, truncate } from "../src/util.js";
 
 describe("redact", () => {
@@ -125,5 +125,42 @@ describe("util", () => {
     expect(formatDuration(3_900_000)).toBe("1h 5m");
     expect(formatTime("2026-12-15T07:33:00Z")).toBe("2026-12-15 07:33 UTC");
     expect(formatTime(undefined)).toBe("?");
+  });
+});
+
+describe("redact on very long lines", () => {
+  it("handles a 50,000-character token fast and never prints it", () => {
+    const secret = "A".repeat(50000);
+    const started = performance.now();
+    const out = redact(`token ${secret}`);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(out).not.toContain("A".repeat(41));
+    expect(out).toContain("(line cut, 50006 chars)");
+  });
+
+  it("cuts at a space so no half token is left at the end", () => {
+    const words = Array.from({ length: 2000 }, (_, i) => `w${i}`).join(" ");
+    const out = redact(words);
+    expect(out.length).toBeLessThan(MAX_LINE + 40);
+    expect(out).toMatch(/w\d+ \.\.\. \(line cut, \d+ chars\)$/);
+  });
+
+  it("never prints half an email when the cut lands inside one", () => {
+    const line = `${"a,".repeat(1899)}jane.doe@example.com,${"b".repeat(500)}`;
+    const out = redact(line);
+    expect(out).not.toMatch(/jane|doe@/);
+    expect(out).toContain("(line cut,");
+  });
+
+  it("still finds an email at the start of a long line, and keeps short lines whole", () => {
+    expect(redact(`jane@example.com ${"x".repeat(60000)}`)).toMatch(/^<email> /);
+    expect(redact("ok\nline two")).toBe("ok\nline two");
+  });
+
+  it("stays fast on many long lines", () => {
+    const text = Array.from({ length: 50 }, () => "1".repeat(MAX_LINE)).join("\n");
+    const started = performance.now();
+    redact(text);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });

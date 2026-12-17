@@ -222,6 +222,8 @@ export async function deploy(args: string[]): Promise<Record<string, unknown>> {
     }
     // a failed build never started a container, so there is no pre-restart log to read
     if (type === "DEPLOY") help.push(`Run \`${BIN} errors ${name} --type restarted\` for logs from before the last restart`);
+    // always a next step, even when the whole log fit above
+    help.push(`Run \`${BIN} deploys ${name}\` to find the last deploy that worked and what changed since`);
   } else if (d.phase === "ACTIVE") {
     help.push(`Run \`${BIN} errors ${name}\` for errors in its run log`, `Run \`${BIN} health ${name}\` to check it answers`);
   } else if (!DONE.has(d.phase)) {

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-expect-error plain JS test helper
@@ -168,6 +169,7 @@ describe("help lines keep the flags of the call", () => {
   it("a failed build does not suggest the pre-restart log; a full unknown id says what to do", async () => {
     const b = await run(["deploy", "shop-api-staging", "f0000001"]);
     expect(b.out).not.toContain("--type restarted");
+    expect(b.out).toContain("Run `do-apps-axi deploys shop-api-staging` to find the last deploy that worked");
     const n = await run(["deploy", "shop-api", "00000000-0000-4000-8000-000000000000"]);
     expect(n.code).toBe(1);
     expect(n.out).toContain("do-apps-axi deploys <app>");
@@ -234,5 +236,16 @@ describe("errors and help", () => {
     expect((await run(["--help"])).out).toContain("commands[6]{command,description}:");
     expect((await run(["errors", "--help"])).out).toContain("--type <t>");
     expect((await run(["--version"])).out.trim()).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});
+
+describe("0.1.1 review fixes", () => {
+  it("update never installs from npm, and the skill never says npx", async () => {
+    const r = await run(["update"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("is not published to npm, so it does not update itself");
+    expect(r.out).toContain("git pull && npm install && npm run build");
+    const skill = readFileSync(fileURLToPath(new URL("../skills/do-apps-axi/SKILL.md", import.meta.url)), "utf8");
+    expect(skill).not.toMatch(/npx -y do-apps-axi/);
   });
 });

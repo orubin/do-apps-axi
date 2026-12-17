@@ -82,6 +82,8 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     getCommandHelp: (command) => (Object.hasOwn(COMMAND_HELP, command) ? COMMAND_HELP[command] : undefined),
     home: () => home(),
     commands: Object.assign(Object.create(null) as Record<string, (args: string[]) => unknown>, {
+      // not on npm: the SDK's built-in update would install whatever package has this name
+      update: () => updateHelp(),
       deploys: (args: string[]) => deploys(args),
       deploy: (args: string[]) => deploy(args),
       errors: (args: string[]) => errors(args),
@@ -89,4 +91,15 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       health: (args: string[]) => health(args),
     }) as never,
   });
+}
+
+/** How to update: the tool is not on npm, so it never installs itself from there. */
+export function updateHelp(): Record<string, unknown> {
+  return {
+    update: `${BIN} ${VERSION} is not published to npm, so it does not update itself`,
+    help: [
+      "In its clone: `git pull && npm install && npm run build`",
+      "As a Claude Code plugin: update it from its marketplace with /plugin",
+    ],
+  };
 }

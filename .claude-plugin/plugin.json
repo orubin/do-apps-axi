@@ -1,6 +1,6 @@
 {
   "name": "do-apps-axi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DigitalOcean App Platform for agents: which app is failing, why its deploy failed, its log's errors grouped by kind, health checks, in token-efficient TOON. Read-only.",
   "author": { "name": "Or Rubin", "url": "https://github.com/orubin" },
   "homepage": "https://github.com/orubin/do-apps-axi",

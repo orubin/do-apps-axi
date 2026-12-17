@@ -21,7 +21,7 @@ var VERSION;
 var init_version = __esm({
   "src/version.ts"() {
     "use strict";
-    VERSION = "0.1.0";
+    VERSION = "0.1.1";
   }
 });
 
@@ -1453,12 +1453,20 @@ function redactPart(text) {
   for (const [re, to] of RULES) out = out.replace(re, to);
   return out;
 }
-function redact(text) {
+function capLine(line) {
+  if (line.length <= MAX_LINE) return line;
+  const space = line.lastIndexOf(" ", MAX_LINE);
+  let head = line.slice(0, space > MAX_LINE - 200 ? space : MAX_LINE - 200);
+  if (space <= MAX_LINE - 200) head = head.replace(/[A-Za-z0-9._%+@-]*$/, "");
+  return `${head} ... (line cut, ${line.length} chars)`;
+}
+function redact(input) {
+  const text = input.split("\n").map(capLine).join("\n");
   const parts = text.split(UUID);
   const ids = text.match(UUID) ?? [];
   return parts.map((p, i) => redactPart(p) + (ids[i] ?? "")).join("");
 }
-var RULES, UUID;
+var RULES, UUID, MAX_LINE;
 var init_redact = __esm({
   "src/redact.ts"() {
     "use strict";
@@ -1471,17 +1479,18 @@ var init_redact = __esm({
       [/\bgh[pousr]_[0-9A-Za-z]{30,}\b/g, "<key>"],
       // quoted values of secret-looking keys: hide the whole quoted value
       [
-        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*)(["'])[^"'\n]*\2/gi,
+        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|(?<![\w-])[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*)(["'])[^"'\n]*\2/gi,
         "$1$2<hidden>$2"
       ],
       // key=value / key: value where the key looks secret
       [
-        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*["']?)(?:(?:Bearer|Basic|Token|Digest)\s+)?[^\s"',;&]+/gi,
+        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|(?<![\w-])[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*["']?)(?:(?:Bearer|Basic|Token|Digest)\s+)?[^\s"',;&]+/gi,
         "$1<hidden>"
       ],
       [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/g, "Bearer <hidden>"],
       [/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g, "<jwt>"],
-      [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, "<email>"],
+      // the lookbehind starts a match only at the start of a run, so a long run without @ is scanned once, not once per character
+      [/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, "<email>"],
       [/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>"],
       [/\b(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b/gi, "<ip>"],
       // compressed IPv6 (2001:db8::1, ::1)
@@ -1494,6 +1503,7 @@ var init_redact = __esm({
       [/\b[A-Za-z0-9+/_-]{40,}={0,2}/g, "<token>"]
     ];
     UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+    MAX_LINE = 4e3;
   }
 });
 
@@ -1781,6 +1791,7 @@ async function deploy(args) {
       out.log_tail = `(could not read the ${type.toLowerCase()} log: ${e instanceof Error ? e.message : "error"})`;
     }
     if (type === "DEPLOY") help.push(`Run \`${BIN} errors ${name} --type restarted\` for logs from before the last restart`);
+    help.push(`Run \`${BIN} deploys ${name}\` to find the last deploy that worked and what changed since`);
   } else if (d.phase === "ACTIVE") {
     help.push(`Run \`${BIN} errors ${name}\` for errors in its run log`, `Run \`${BIN} health ${name}\` to check it answers`);
   } else if (!DONE.has(d.phase)) {
@@ -1934,7 +1945,8 @@ var cli_exports = {};
 __export(cli_exports, {
   DESCRIPTION: () => DESCRIPTION,
   TOP_LEVEL_HELP: () => TOP_LEVEL_HELP,
-  main: () => main
+  main: () => main,
+  updateHelp: () => updateHelp
 });
 async function main(argv = process.argv.slice(2)) {
   await runAxiCli({
@@ -1945,6 +1957,8 @@ async function main(argv = process.argv.slice(2)) {
     getCommandHelp: (command) => Object.hasOwn(COMMAND_HELP, command) ? COMMAND_HELP[command] : void 0,
     home: () => home(),
     commands: Object.assign(/* @__PURE__ */ Object.create(null), {
+      // not on npm: the SDK's built-in update would install whatever package has this name
+      update: () => updateHelp(),
       deploys: (args) => deploys(args),
       deploy: (args) => deploy(args),
       errors: (args) => errors(args),
@@ -1952,6 +1966,15 @@ async function main(argv = process.argv.slice(2)) {
       health: (args) => health(args)
     })
   });
+}
+function updateHelp() {
+  return {
+    update: `${BIN} ${VERSION} is not published to npm, so it does not update itself`,
+    help: [
+      "In its clone: `git pull && npm install && npm run build`",
+      "As a Claude Code plugin: update it from its marketplace with /plugin"
+    ]
+  };
 }
 var DESCRIPTION, TOP_LEVEL_HELP, COMMAND_HELP;
 var init_cli2 = __esm({
