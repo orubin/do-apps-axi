@@ -21,7 +21,7 @@ var VERSION;
 var init_version = __esm({
   "src/version.ts"() {
     "use strict";
-    VERSION = "0.1.1";
+    VERSION = "0.1.2";
   }
 });
 
@@ -1454,17 +1454,22 @@ function redactPart(text) {
   return out;
 }
 function capLine(line) {
-  if (line.length <= MAX_LINE) return line;
+  if (line.length <= MAX_LINE) return { head: line, note: "" };
   const space = line.lastIndexOf(" ", MAX_LINE);
   let head = line.slice(0, space > MAX_LINE - 200 ? space : MAX_LINE - 200);
-  if (space <= MAX_LINE - 200) head = head.replace(/[A-Za-z0-9._%+@-]*$/, "");
-  return `${head} ... (line cut, ${line.length} chars)`;
+  if (space <= MAX_LINE - 200) head = head.replace(/\S*$/, "");
+  return { head, note: ` ... (line cut, ${line.length} chars)` };
 }
-function redact(input) {
-  const text = input.split("\n").map(capLine).join("\n");
+function redactLine(text) {
   const parts = text.split(UUID);
   const ids = text.match(UUID) ?? [];
   return parts.map((p, i) => redactPart(p) + (ids[i] ?? "")).join("");
+}
+function redact(input) {
+  return input.split("\n").map((line) => {
+    const { head, note } = capLine(line);
+    return redactLine(head) + note;
+  }).join("\n");
 }
 var RULES, UUID, MAX_LINE;
 var init_redact = __esm({
@@ -1477,10 +1482,15 @@ var init_redact = __esm({
       [/\bAKIA[0-9A-Z]{16}\b/g, "<key>"],
       [/\b[sr]k_(?:live|test)_[0-9A-Za-z]{10,}\b/g, "<key>"],
       [/\bgh[pousr]_[0-9A-Za-z]{30,}\b/g, "<key>"],
-      // quoted values of secret-looking keys: hide the whole quoted value
+      // quoted values of secret-looking keys: hide the whole quoted value, up to the same quote (so "it's" does not end it)
       [
-        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|(?<![\w-])[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*)(["'])[^"'\n]*\2/gi,
+        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|(?<![\w-])[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*)(["'])(?:(?!\2)[^\n])*\2/gi,
         "$1$2<hidden>$2"
+      ],
+      // a quote opened after a secret-looking key and not closed (the line was cut inside it): hide to the end
+      [
+        /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|encryption[_-]?key|client[_-]?secret|authorization|cookie|session|(?<![\w-])[\w-]*_pass(?:wd|word)?)[\w-]*["']?\s*[=:]\s*)(["'])(?:(?!\2)[^\n])*$/gi,
+        "$1$2<hidden>"
       ],
       // key=value / key: value where the key looks secret
       [

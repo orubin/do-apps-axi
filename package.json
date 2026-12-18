@@ -1,6 +1,6 @@
 {
   "name": "do-apps-axi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "AXI CLI for DigitalOcean App Platform: deploy status and why it failed, errors in the logs grouped by kind, health checks, in token-efficient TOON",
   "type": "module",
   "license": "MIT",

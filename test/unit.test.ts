@@ -164,3 +164,32 @@ describe("redact on very long lines", () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 });
+
+describe("the line cut never leaks part of a secret", () => {
+  // each secret, and the parts of it that must never be printed
+  const secrets: [string, string[]][] = [
+    ['password="zulu yankee xray whiskey"', ["zulu", "yankee", "xray", "whiskey"]],
+    ['"password": "zulu yankee xray"', ["zulu", "yankee", "xray"]],
+    ["token='zulu yankee xray'", ["zulu", "yankee", "xray"]],
+    ['client_secret="zulu\'s yankee xray"', ["zulu", "yankee", "xray"]],
+    ["Authorization: Bearer zuluyankeexray12345", ["zulu", "yankee", "12345"]],
+    ["api_key=zuluyankeexray99", ["zulu", "yankee", "xray99"]],
+    ["mail zulu.yankee@example.com now", ["zulu", "yankee"]],
+    ["postgres://admin:zuluyankee@db.internal/app", ["zulu", "yankee"]],
+    ["call +972 54 777 8899 now", ["777", "8899"]],
+  ];
+  const fillers = { spaces: "lorem ", commas: "lorem," };
+  for (const [secret, parts] of secrets) {
+    for (const [kind, unit] of Object.entries(fillers)) {
+      it(`${secret.slice(0, 24)}... across the cut (${kind})`, () => {
+        const leaks: number[] = [];
+        for (let start = MAX_LINE - secret.length - 2; start <= MAX_LINE + 2; start++) {
+          const before = unit.repeat(Math.ceil(start / unit.length)).slice(0, start - 1) + " ";
+          const out = redact(before + secret + " tail".repeat(300));
+          if (parts.some((w) => out.includes(w))) leaks.push(start);
+        }
+        expect(leaks).toEqual([]);
+      });
+    }
+  }
+});

@@ -137,7 +137,7 @@ help[2]: ...
 - **Only the newest part of a run log.** App Platform serves the tail of a running app's log (about the last 100 lines for a busy app), so `errors` sees minutes, not hours. For older logs, forward them to a log service.
 - **Grouping is by text.** Two different errors with the same message shape group together, and one error whose message embeds changing words may split into several kinds.
 - **Health checks** use the app's first public URL plus the first component health path in its spec, with an 8 second timeout. Apps without a public URL show `-`.
-- **Redaction is by pattern** and is never complete. It covers emails, IPv4 and IPv6, international and local phone numbers, JWTs, bearer and basic auth, secret-looking `key=value` pairs (quoted or not), passwords in URLs, AWS, Stripe and GitHub key formats, and long hex or base64 strings. A log line over 4,000 characters is cut at a space before it is redacted, and the rest is never printed; that keeps redaction fast (a 50,000-character line takes about 1 ms).
+- **Redaction is by pattern** and is never complete. It covers emails, IPv4 and IPv6, international and local phone numbers, JWTs, bearer and basic auth, secret-looking `key=value` pairs (quoted or not), passwords in URLs, AWS, Stripe and GitHub key formats, and long hex or base64 strings. A log line over 4,000 characters is cut at a space before it is redacted, and the rest is never printed; that keeps redaction fast (a 50,000-character line takes about 1 ms). With no space near the cut, the cut word is dropped, and a quoted secret that the cut leaves open is hidden to the end of the kept text; a test slides each kind of secret across the cut.
 
 ## Development
 
